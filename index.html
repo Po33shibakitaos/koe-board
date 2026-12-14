@@ -98,6 +98,10 @@
   [data-tone=doya] .em{color:#fff;text-shadow:0 0 .15em #ffd93d}
   [data-tone=doya] #msg{animation:doya 2.6s ease-in-out infinite}
   @keyframes doya{35%,70%{transform:scale(1.08) rotate(-4deg)}}
+  [data-tone=love]#stage{background:radial-gradient(circle,#fff0f6,#ffd1e3 75%);color:#d6457f;text-shadow:0 0 .06em #fff}
+  [data-tone=love] .em{color:#ff5c9d;text-shadow:0 0 .08em #fff,0 0 .2em #fff}
+  [data-tone=love] #msg{animation:doki 1.2s ease-in-out infinite}
+  @keyframes doki{10%,30%{transform:scale(1.09)}20%{transform:scale(1)}}
   /* 顔文字と飛ぶ絵文字 */
   .face{display:none;white-space:nowrap;text-align:center;font-weight:700}
   #stage.faces .face{display:inline-block;vertical-align:middle;font-size:.6em;margin:0 .5em;animation:bob 1.6s ease-in-out infinite}
@@ -113,6 +117,7 @@
   #stage[data-tone=doubt] .face{animation:peek 3.2s ease-in-out infinite!important}
   #stage[data-tone=panic] .face{animation:awawa .3s linear infinite!important}
   #stage[data-tone=doya] .face{animation:doya 2.6s ease-in-out infinite!important}
+  #stage[data-tone=love] .face{animation:doki 1.2s ease-in-out infinite!important}
   @keyframes bob{50%{transform:translateY(-.08em)}}
   @keyframes jump{40%{transform:translateY(-.2em) scale(1.08)}}
   @keyframes dance{25%{transform:rotate(-9deg) translateY(-.1em)}75%{transform:rotate(9deg) translateY(-.1em)}}
@@ -190,7 +195,7 @@ const $ = id => document.getElementById(id);
 const TONES = [
   ['normal','🙂','ふつう',.55], ['loud','📢','大声',.72], ['whisper','🤫','ひそひそ',.26],
   ['angry','😤','ぷんぷん',.6], ['yay','🎉','やったー',.6], ['alert','⚠️','ちゅうもく',.6],
-  ['fun','🤣','おもしろい',.6], ['question','❓','ぎもん',.6], ['doubt','🤨','うたがい',.55], ['panic','💦','あせる',.6], ['doya','😏','ドヤ',.6]
+  ['fun','🤣','おもしろい',.6], ['question','❓','ぎもん',.6], ['doubt','🤨','うたがい',.55], ['panic','💦','あせる',.6], ['doya','😏','ドヤ',.6], ['love','💖','好き！',.6]
 ];
 // 顔文字は2コマで交互に動かす。fx は飛ぶ絵文字 [絵, 数, 動き]
 const MOODS = {
@@ -203,7 +208,8 @@ const MOODS = {
   question:{faces:['( ・_・)？','(・_・ )？'], fx:['❓',8,'rise']},
   doubt: {faces:['(￢_￢ )','( ￢_￢)'], fx:['👀',5,'pop']},
   panic: {faces:['Σ(ﾟДﾟ;)','(；´Д｀)'], fx:['💦',10,'pop']},
-  doya:  {faces:['( ￣ー￣)','(￣ー￣ )✧'], fx:['👑',7,'pop']}
+  doya:  {faces:['( ￣ー￣)','(￣ー￣ )✧'], fx:['👑',7,'pop']},
+  love:  {faces:['(♡ˊᗜˋ♡)','(*˘︶˘*).｡♡'], fx:['💖',12,'rise']}
 };
 const DEFAULTS = ['声が出ません','ちょっと*待って*ね','ありがとう！','*じょうず*！','*しずかに*してね','もう一回言って','はい！','いいえ'];
 
@@ -336,7 +342,7 @@ $('bell').onclick = e => { e.stopPropagation(); chime(); };
 /* ---- 読み上げ(スマホの音声を使う) ---- */
 const VOICE = {   // 声色ごとの [速さ, 高さ, 音量]
   normal:[1,1,1], loud:[1,1.1,1], whisper:[.8,.8,.35], angry:[1.15,.7,1], yay:[1.1,1.5,1], alert:[.9,1.2,1],
-  fun:[1.15,1.35,1], question:[.95,1.25,1], doubt:[.75,.75,1], panic:[1.5,1.3,1], doya:[.85,.85,1]
+  fun:[1.15,1.35,1], question:[.95,1.25,1], doubt:[.75,.75,1], panic:[1.5,1.3,1], doya:[.85,.85,1], love:[1,1.4,1]
 };
 let voiceOn = load('voice', false);
 function speak(){
