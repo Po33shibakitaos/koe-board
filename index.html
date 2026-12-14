@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="こえボード">
+<title>こえボード</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{--bg:#fff7ec;--ink:#3a2f2a;--sub:#8a7a70;--card:#fff;--line:#f0dfca;--accent:#ff7a45}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{font-family:"Hiragino Maru Gothic ProN","M PLUS Rounded 1c",system-ui,sans-serif;background:var(--bg);color:var(--ink);
+    padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 24px)}
+  main{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+  header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  h1{font-size:20px}
+  h2{font-size:13px;color:var(--sub);margin-bottom:6px}
+  button{font:inherit;color:inherit;background:var(--card);border:2px solid var(--line);border-radius:14px;cursor:pointer;touch-action:manipulation}
+  button:active{transform:scale(.96)}
+  .row{display:flex;gap:8px}
+  #text{flex:1;min-width:0;font:inherit;font-size:22px;color:inherit;border:2px solid var(--line);border-radius:14px;padding:12px;resize:none;background:var(--card);height:132px}
+  #text:focus{outline:none;border-color:var(--accent)}
+  .side{width:68px;display:flex;flex-direction:column;gap:8px}
+  .side button{flex:1;font-size:12px;line-height:1.3}
+  .side b{display:block;font-size:20px}
+  #emBtn{background:#fff3a8;border-color:#f2d33d}
+  #emBtn.on{background:#ffd93d}
+  #preview{font-size:14px;color:var(--sub);min-height:1.5em;margin-top:4px;word-break:break-all}
+  #preview mark{background:#ffe66b;color:var(--ink);font-weight:bold;border-radius:4px;padding:0 2px}
+  .tones{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .tones button{padding:10px 4px;font-size:14px}
+  .tones span{display:block;font-size:26px}
+  .tones button[aria-pressed=true],.seg button[aria-pressed=true]{border-color:var(--accent);background:#ffe4d6;font-weight:bold}
+  .seg{display:flex;gap:6px;flex:1}
+  .seg button{flex:1;padding:8px 2px;font-size:14px}
+  #go{font-size:22px;font-weight:bold;padding:16px;background:var(--accent);border-color:var(--accent);color:#fff}
+  #chime{font-size:16px;padding:12px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chips button{padding:8px 14px;font-size:15px;border-radius:999px}
+  .chips.editing button{border-color:#e5484d;border-style:dashed}
+  .phead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+  .phead h2{margin:0}
+  .phead button{font-size:12px;padding:4px 10px;margin-left:6px}
+
+  /* 表示画面 */
+  #stage{position:fixed;inset:0;z-index:10;display:none;overflow:hidden;background:#111;color:#fff;font-weight:900;line-height:1.2;user-select:none;-webkit-user-select:none}
+  #stage.open{display:block}
+  #board{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);overflow:hidden}
+  #mover{position:absolute;top:50%;left:0;white-space:pre;will-change:transform}
+  #stage.still #mover{left:50%;transform:translate(-50%,-50%);text-align:center}
+  #msg{display:inline-block}
+  .em{color:#ffe600;font-size:1.25em;display:inline-block;animation:pop 1s ease-in-out infinite;text-shadow:0 0 .12em #ff8a00}
+  @keyframes pop{50%{transform:scale(1.1)}}
+  #bar{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 10px);display:flex;justify-content:center;gap:10px;z-index:3;transition:opacity .3s}
+  #bar button{background:rgba(0,0,0,.6);border-color:rgba(255,255,255,.5);color:#fff;padding:10px 14px;font-size:14px;font-weight:bold}
+  #stage.clean #bar{opacity:0;pointer-events:none}
+
+  [data-tone=normal]#stage{background:#111;color:#fff}
+  [data-tone=loud]#stage{background:#fff;color:#111}
+  [data-tone=loud] .em{color:#e5002d;text-shadow:none}
+  [data-tone=loud] #msg{animation:don .5s cubic-bezier(.2,1.6,.4,1),shake 1.6s .5s linear infinite}
+  [data-tone=whisper]#stage{background:#141a33;color:#aab6e8;font-weight:400}
+  [data-tone=whisper] #msg{animation:breath 4s ease-in-out infinite}
+  [data-tone=angry]#stage{background:#c4001a;color:#fff}
+  [data-tone=angry] #msg{animation:buru .18s linear infinite}
+  [data-tone=yay]#stage{background:#241047}
+  [data-tone=yay] #msg{background:linear-gradient(90deg,#ff5d5d,#ffb341,#ffe94a,#56e07a,#45c8ff,#c07bff,#ff5d5d) 0 0/8em 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:rainbow 2s linear infinite}
+  [data-tone=yay] .em{color:#fff;animation:pop .6s ease-in-out infinite}
+  /* 点滅は1秒に1回まで(光過敏への配慮) */
+  [data-tone=alert]#stage{animation:blink 1.2s steps(1,end) infinite}
+  [data-tone=alert] .em{color:inherit;text-shadow:none;text-decoration:underline}
+  @keyframes blink{0%{background:#ffd400;color:#111}50%{background:#111;color:#ffd400}}
+  @keyframes don{from{transform:scale(3);opacity:0}}
+  @keyframes shake{0%,70%,100%{transform:none}75%{transform:translateY(-.05em) rotate(-1.5deg)}85%{transform:translateY(.05em) rotate(1.5deg)}}
+  @keyframes breath{50%{opacity:.45}}
+  @keyframes buru{25%{transform:translate(-.03em,.02em)}50%{transform:translate(.02em,-.03em)}75%{transform:translate(.03em,.02em)}}
+  @keyframes rainbow{to{background-position:8em 0}}
+  .confetti{position:absolute;top:-24px;width:10px;height:16px;animation:fall linear infinite;z-index:1;pointer-events:none}
+  @keyframes fall{to{transform:translateY(110vmax) rotate(720deg)}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>📣 こえボード</h1>
+  </header>
+
+  <section>
+    <div class="row">
+      <textarea id="text" placeholder="ここに言いたいことを入力" aria-label="表示する文"></textarea>
+      <div class="side">
+        <button id="emBtn" type="button"><b>✱</b>強調</button>
+        <button id="clearBtn" type="button"><b>✕</b>消す</button>
+      </div>
+    </div>
+    <div id="preview"></div>
+  </section>
+
+  <section>
+    <h2>声色</h2>
+    <div class="tones" id="tones"></div>
+  </section>
+
+  <section class="row">
+    <div class="seg" id="modes">
+      <button type="button" data-v="scroll">流す</button>
+      <button type="button" data-v="still">止める</button>
+    </div>
+    <div class="seg" id="speeds">
+      <button type="button" data-v="0.45">ゆっくり</button>
+      <button type="button" data-v="0.8">ふつう</button>
+      <button type="button" data-v="1.4">はやい</button>
+    </div>
+  </section>
+
+  <button id="go" type="button">▶ 見せる</button>
+  <button id="chime" type="button">🔔 ピンポン（こっち見て）</button>
+
+  <section>
+    <div class="phead">
+      <h2>よく使う言葉</h2>
+      <div><button id="addBtn" type="button">＋ 今の文を追加</button><button id="editBtn" type="button">けす</button></div>
+    </div>
+    <div class="chips" id="chips"></div>
+  </section>
+</main>
+
+<div id="stage">
+  <div id="board"><div id="mover"><span id="msg"></span></div></div>
+  <div id="bar">
+    <button type="button" id="back">← もどる</button>
+    <button type="button" id="bell">🔔</button>
+    <button type="button" id="rotate">⟳ 向き</button>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const TONES = [
+  ['normal','🙂','ふつう',.55], ['loud','📢','大声',.72], ['whisper','🤫','ひそひそ',.26],
+  ['angry','😤','ぷんぷん',.6], ['yay','🎉','やったー',.6], ['alert','⚠️','ちゅうもく',.6]
+];
+const DEFAULTS = ['声が出ません','ちょっと*待って*ね','ありがとう！','*じょうず*！','*しずかに*してね','もう一回言って','はい！','いいえ'];
+
+function load(key, fallback){
+  try { const v = JSON.parse(localStorage.getItem('koe-'+key)); return v ?? fallback; } catch { return fallback; }
+}
+function save(key, v){ try { localStorage.setItem('koe-'+key, JSON.stringify(v)); } catch {} }
+
+const state = { tone: load('tone','normal'), mode: load('mode','scroll'), speed: load('speed','0.8'), rotate: load('rotate',true) };
+let phrases = load('phrases', DEFAULTS);
+let editing = false;
+const text = $('text');
+text.value = load('text','');
+
+/* *囲み* を強調にする(全角＊も可) */
+function parts(str){
+  const s = str.replace(/＊/g,'*');
+  const out = [];
+  let last = 0;
+  for (const m of s.matchAll(/\*([^*]+)\*/g)) {
+    out.push([s.slice(last, m.index), false], [m[1], true]);
+    last = m.index + m[0].length;
+  }
+  out.push([s.slice(last).replace(/\*/g,''), false]);
+  return out.filter(p => p[0]);
+}
+function fill(el, str, tag){
+  el.textContent = '';
+  for (const [t, em] of parts(str)) {
+    if (!em) { el.append(t); continue; }
+    const e = document.createElement(tag);
+    if (tag === 'span') e.className = 'em';
+    e.textContent = t;
+    el.append(e);
+  }
+}
+
+/* ---- 入力 ---- */
+function insideEmphasis(){
+  const before = text.value.slice(0, text.selectionStart);
+  return (before.match(/[*＊]/g) || []).length % 2 === 1;
+}
+function refresh(){
+  fill($('preview'), text.value, 'mark');
+  const open = insideEmphasis();
+  $('emBtn').classList.toggle('on', open);
+  $('emBtn').innerHTML = open ? '<b>✱</b>とじる' : '<b>✱</b>強調';
+  save('text', text.value);
+}
+/* 選んでいれば囲む。なければ ** を入れて中で打つ。中にいれば外へ出る */
+$('emBtn').addEventListener('pointerdown', e => e.preventDefault());
+$('emBtn').addEventListener('click', () => {
+  const {selectionStart:a, selectionEnd:b, value:v} = text;
+  if (a !== b) {
+    text.setRangeText('*' + v.slice(a,b) + '*', a, b, 'end');
+  } else if (insideEmphasis()) {
+    if (v[a] === '*' || v[a] === '＊') {
+      if (v[a-1] === '*') { text.setRangeText('', a-1, a+1, 'end'); }  // 空の ** は消す
+      else text.setSelectionRange(a+1, a+1);
+    } else text.setRangeText('*', a, a, 'end');
+  } else {
+    text.setRangeText('**', a, a, 'end');
+    text.setSelectionRange(a+1, a+1);
+  }
+  text.focus();
+  refresh();
+});
+$('clearBtn').addEventListener('click', () => { text.value = ''; refresh(); text.focus(); });
+text.addEventListener('input', refresh);
+document.addEventListener('selectionchange', () => { if (document.activeElement === text) refresh(); });
+
+/* ---- 選択ボタン ---- */
+for (const [id, icon, name] of TONES) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.dataset.v = id;
+  b.innerHTML = `<span>${icon}</span>${name}`;
+  $('tones').append(b);
+}
+function group(id, key){
+  const sync = () => [...$(id).children].forEach(b => b.setAttribute('aria-pressed', b.dataset.v === state[key]));
+  $(id).addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    state[key] = b.dataset.v; save(key, state[key]); sync();
+  });
+  sync();
+}
+group('tones','tone'); group('modes','mode'); group('speeds','speed');
+
+/* ---- よく使う言葉 ---- */
+function drawChips(){
+  $('chips').textContent = '';
+  $('chips').classList.toggle('editing', editing);
+  $('editBtn').textContent = editing ? 'おわる' : 'けす';
+  phrases.forEach((p, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = (editing ? '✕ ' : '') + p.replace(/[*＊]/g,'');
+    b.onclick = () => {
+      if (editing) { phrases.splice(i,1); save('phrases', phrases); drawChips(); }
+      else { text.value = p; refresh(); }
+    };
+    $('chips').append(b);
+  });
+}
+$('addBtn').onclick = () => {
+  const v = text.value.trim();
+  if (!v || phrases.includes(v)) return;
+  phrases.push(v); save('phrases', phrases); drawChips();
+};
+$('editBtn').onclick = () => { editing = !editing; drawChips(); };
+
+/* ---- ピンポン ---- */
+let audio;
+function chime(){
+  audio ??= new (window.AudioContext || window.webkitAudioContext)();
+  audio.resume();
+  [[988, 0], [784, .28]].forEach(([freq, at]) => {
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + at;
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(.001, t);
+    g.gain.exponentialRampToValueAtTime(.8, t + .02);
+    g.gain.exponentialRampToValueAtTime(.001, t + .9);
+    o.connect(g).connect(audio.destination);
+    o.start(t); o.stop(t + 1);
+  });
+}
+$('chime').onclick = chime;
+$('bell').onclick = e => { e.stopPropagation(); chime(); };
+
+/* ---- 表示 ---- */
+const stage = $('stage'), board = $('board'), mover = $('mover'), msg = $('msg');
+let anim, lock, hideTimer;
+
+function layout(){
+  if (!stage.classList.contains('open')) return;
+  let w = stage.clientWidth, h = stage.clientHeight;
+  const turn = state.rotate && h > w;   // 縦持ちのままでも横長で表示
+  if (turn) [w, h] = [h, w];
+  board.style.width = w + 'px'; board.style.height = h + 'px';
+  board.style.transform = `translate(-50%,-50%) rotate(${turn ? 90 : 0}deg)`;
+
+  anim?.cancel(); anim = null;
+  const still = state.mode === 'still';
+  stage.classList.toggle('still', still);
+  const raw = text.value.trim() || '…';
+  fill(msg, still ? raw : raw.replace(/\s*\n\s*/g,'　'), 'span');
+  const ratio = TONES.find(t => t[0] === state.tone)[3];
+
+  if (still) {
+    // 画面に収まる最大の文字を探す
+    let lo = 16, hi = h * ratio * 1.1;
+    mover.style.width = w * .9 + 'px';
+    mover.style.whiteSpace = 'pre-wrap';
+    mover.style.overflowWrap = 'anywhere';
+    for (let i = 0; i < 12; i++) {
+      const mid = (lo + hi) / 2;
+      mover.style.fontSize = mid + 'px';
+      // offset系は拡大アニメの影響を受けないので、こちらで測る
+      if (mover.offsetHeight <= h * .75 && msg.offsetWidth <= w * .9 + 1) lo = mid; else hi = mid;
+    }
+    mover.style.fontSize = lo + 'px';
+  } else {
+    mover.style.width = 'max-content';
+    mover.style.whiteSpace = 'pre';
+    mover.style.fontSize = h * ratio + 'px';
+    const width = mover.offsetWidth;
+    const pxPerSec = w * Number(state.speed) * (state.tone === 'whisper' ? .6 : 1);
+    anim = mover.animate(
+      [{transform:`translate(${w}px,-50%)`}, {transform:`translate(${-width}px,-50%)`}],
+      {duration:(w + width) / pxPerSec * 1000, iterations:Infinity});
+  }
+}
+
+function confetti(){
+  stage.querySelectorAll('.confetti').forEach(c => c.remove());
+  if (state.tone !== 'yay') return;
+  const colors = ['#ff5d5d','#ffd93d','#56e07a','#45c8ff','#c07bff','#ff8fd0'];
+  for (let i = 0; i < 40; i++) {
+    const c = document.createElement('i');
+    c.className = 'confetti';
+    c.style.cssText = `left:${Math.random()*100}%;background:${colors[i % colors.length]};animation-duration:${3+Math.random()*3}s;animation-delay:${-Math.random()*5}s`;
+    stage.append(c);
+  }
+}
+
+function showBar(){
+  stage.classList.remove('clean');
+  clearTimeout(hideTimer);
+  hideTimer = setTimeout(() => stage.classList.add('clean'), 3000);
+}
+async function keepAwake(){
+  try { lock = await navigator.wakeLock?.request('screen'); } catch {}
+}
+function open(){
+  if (!text.value.trim()) { text.focus(); return; }
+  text.blur();
+  stage.dataset.tone = state.tone;
+  stage.classList.add('open');
+  document.body.style.overflow = 'hidden';
+  layout(); confetti(); showBar(); keepAwake();
+  history.pushState({stage:true}, '');
+}
+function close(){
+  stage.classList.remove('open');
+  document.body.style.overflow = '';
+  anim?.cancel(); lock?.release().catch(() => {}); lock = null;
+}
+$('go').onclick = open;
+$('back').onclick = () => history.back();
+window.addEventListener('popstate', close);   // スマホの「戻る」でも閉じる
+$('rotate').onclick = () => { state.rotate = !state.rotate; save('rotate', state.rotate); layout(); };
+stage.addEventListener('click', showBar);
+window.addEventListener('resize', layout);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && stage.classList.contains('open')) keepAwake(); });
+
+drawChips();
+refresh();
+navigator.serviceWorker?.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
