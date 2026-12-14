@@ -31,8 +31,8 @@
   #emBtn.on{background:#ffd93d}
   #preview{font-size:14px;color:var(--sub);min-height:1.5em;margin-top:4px;word-break:break-all}
   #preview mark{background:#ffe66b;color:var(--ink);font-weight:bold;border-radius:4px;padding:0 2px}
-  .tones{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-  .tones button{padding:10px 4px;font-size:14px}
+  .tones{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+  .tones button{padding:10px 0;font-size:11px;white-space:nowrap}
   .tones span{display:block;font-size:26px}
   .tones button[aria-pressed=true],.seg button[aria-pressed=true]{border-color:var(--accent);background:#ffe4d6;font-weight:bold}
   .seg{display:flex;gap:6px;flex:1}
@@ -79,6 +79,42 @@
   @keyframes breath{50%{opacity:.45}}
   @keyframes buru{25%{transform:translate(-.03em,.02em)}50%{transform:translate(.02em,-.03em)}75%{transform:translate(.03em,.02em)}}
   @keyframes rainbow{to{background-position:8em 0}}
+  [data-tone=fun]#stage{background:#ffa62b;color:#2b1600}
+  [data-tone=fun] .em{color:#fff;text-shadow:0 0 .1em #7a1f00}
+  [data-tone=fun] #msg{animation:laugh .7s ease-in-out infinite}
+  [data-tone=question]#stage{background:#0f5c8c;color:#fff}
+  [data-tone=question] #msg{animation:tilt 2.4s ease-in-out infinite}
+  [data-tone=doubt]#stage{background:#35303f;color:#d9d2ea}
+  [data-tone=doubt] #msg{animation:peek 3.2s ease-in-out infinite}
+  [data-tone=panic]#stage{background:#bfe8ff;color:#0b2d55}
+  [data-tone=panic] .em{color:#e5002d;text-shadow:none}
+  [data-tone=panic] #msg{animation:awawa .3s linear infinite}
+  @keyframes laugh{30%{transform:translateY(-.1em) rotate(-3deg)}65%{transform:translateY(.03em) rotate(3deg)}}
+  @keyframes tilt{25%,45%{transform:rotate(-5deg)}70%,90%{transform:rotate(5deg)}}
+  @keyframes peek{20%,40%{transform:translateX(-.25em) skewX(6deg)}60%,80%{transform:translateX(.25em) skewX(-6deg)}}
+  @keyframes awawa{25%{transform:translateX(-.06em) skewX(-8deg)}75%{transform:translateX(.06em) skewX(-8deg)}}
+  /* 顔文字と飛ぶ絵文字 */
+  .face{display:none;white-space:nowrap;text-align:center;font-weight:700}
+  #stage.faces .face{display:inline-block;vertical-align:middle;font-size:.6em;margin:0 .5em;animation:bob 1.6s ease-in-out infinite}
+  #stage.faces.still .face{display:block;font-size:.55em;margin:0 0 .15em}
+  #stage.still #face2{display:none}
+  #stage[data-tone=loud] .face{animation:jump .8s ease-in-out infinite!important}
+  #stage[data-tone=whisper] .face{animation:breath 4s ease-in-out infinite!important}
+  #stage[data-tone=angry] .face{animation:buru .18s linear infinite!important}
+  #stage[data-tone=yay] .face{animation:dance 1s ease-in-out infinite!important}
+  #stage[data-tone=alert] .face{animation:jump 1.2s ease-in-out infinite!important}
+  #stage[data-tone=fun] .face{animation:laugh .7s ease-in-out infinite!important}
+  #stage[data-tone=question] .face{animation:tilt 2.4s ease-in-out infinite!important}
+  #stage[data-tone=doubt] .face{animation:peek 3.2s ease-in-out infinite!important}
+  #stage[data-tone=panic] .face{animation:awawa .3s linear infinite!important}
+  @keyframes bob{50%{transform:translateY(-.08em)}}
+  @keyframes jump{40%{transform:translateY(-.2em) scale(1.08)}}
+  @keyframes dance{25%{transform:rotate(-9deg) translateY(-.1em)}75%{transform:rotate(9deg) translateY(-.1em)}}
+  .fx{position:absolute;font-style:normal;line-height:1;pointer-events:none;z-index:1;opacity:0;animation-iteration-count:infinite}
+  .fx.pop{animation-name:fxpop}
+  .fx.rise{animation-name:fxrise;animation-timing-function:linear}
+  @keyframes fxpop{0%{opacity:0;transform:scale(.3)}30%,70%{opacity:1;transform:scale(1.15)}100%{opacity:0;transform:scale(.9)}}
+  @keyframes fxrise{0%{opacity:0;transform:translateY(0)}20%,70%{opacity:.85}100%{opacity:0;transform:translateY(-30vmin) translateX(4vmin)}}
   .confetti{position:absolute;top:-24px;width:10px;height:16px;animation:fall linear infinite;z-index:1;pointer-events:none}
   @keyframes fall{to{transform:translateY(110vmax) rotate(720deg)}}
 </style>
@@ -130,11 +166,12 @@
 </main>
 
 <div id="stage">
-  <div id="board"><div id="mover"><span id="msg"></span></div></div>
+  <div id="board"><div id="mover"><span class="face" id="face1"></span><span id="msg"></span><span class="face" id="face2"></span></div></div>
   <div id="bar">
     <button type="button" id="back">← もどる</button>
     <button type="button" id="bell">🔔</button>
     <button type="button" id="rotate">⟳ 向き</button>
+    <button type="button" id="faceBtn">顔文字</button>
   </div>
 </div>
 
@@ -142,8 +179,21 @@
 const $ = id => document.getElementById(id);
 const TONES = [
   ['normal','🙂','ふつう',.55], ['loud','📢','大声',.72], ['whisper','🤫','ひそひそ',.26],
-  ['angry','😤','ぷんぷん',.6], ['yay','🎉','やったー',.6], ['alert','⚠️','ちゅうもく',.6]
+  ['angry','😤','ぷんぷん',.6], ['yay','🎉','やったー',.6], ['alert','⚠️','ちゅうもく',.6],
+  ['fun','🤣','おもしろい',.6], ['question','❓','ぎもん',.6], ['doubt','🤨','うたがい',.55], ['panic','💦','あせる',.6]
 ];
+// 顔文字は2コマで交互に動かす。fx は飛ぶ絵文字 [絵, 数, 動き]
+const MOODS = {
+  loud:  {faces:['＼(°o°)／','＼(°O°)／'], fx:['❗',8,'pop']},
+  whisper:{faces:['( ˘ω˘ )ｼｰｯ','( ˘ε˘ )ｼｰｯ'], fx:['💤',6,'rise']},
+  angry: {faces:['(｀Д´)ﾉ','(╬ﾟДﾟ)ﾉ'], fx:['💢',9,'pop']},
+  yay:   {faces:['＼(^o^)／','٩(ˊᗜˋ)و'], fx:['✨',10,'pop']},
+  alert: {faces:['(ﾟДﾟ;)','(ﾟoﾟ;)'], fx:['⚠️',6,'pop']},
+  fun:   {faces:['(≧▽≦)','(≧∀≦)ﾉｼ'], fx:['🤣',8,'pop']},
+  question:{faces:['( ・_・)？','(・_・ )？'], fx:['❓',8,'rise']},
+  doubt: {faces:['(￢_￢ )','( ￢_￢)'], fx:['👀',5,'pop']},
+  panic: {faces:['Σ(ﾟДﾟ;)','(；´Д｀)'], fx:['💦',10,'pop']}
+};
 const DEFAULTS = ['声が出ません','ちょっと*待って*ね','ありがとう！','*じょうず*！','*しずかに*してね','もう一回言って','はい！','いいえ'];
 
 function load(key, fallback){
@@ -151,7 +201,7 @@ function load(key, fallback){
 }
 function save(key, v){ try { localStorage.setItem('koe-'+key, JSON.stringify(v)); } catch {} }
 
-const state = { tone: load('tone','normal'), mode: load('mode','scroll'), speed: load('speed','0.8'), rotate: load('rotate',true) };
+const state = { tone: load('tone','normal'), mode: load('mode','scroll'), speed: load('speed','0.8'), rotate: load('rotate',true), faces: load('faces',true) };
 let phrases = load('phrases', DEFAULTS);
 let editing = false;
 const text = $('text');
@@ -274,7 +324,12 @@ $('bell').onclick = e => { e.stopPropagation(); chime(); };
 
 /* ---- 表示 ---- */
 const stage = $('stage'), board = $('board'), mover = $('mover'), msg = $('msg');
-let anim, lock, hideTimer;
+let anim, lock, hideTimer, faceTimer;
+const face1 = $('face1'), face2 = $('face2');
+function setFaces(frame){
+  const f = MOODS[state.tone]?.faces[frame] ?? '';
+  face1.textContent = f; face2.textContent = f;
+}
 
 function layout(){
   if (!stage.classList.contains('open')) return;
@@ -287,6 +342,8 @@ function layout(){
   anim?.cancel(); anim = null;
   const still = state.mode === 'still';
   stage.classList.toggle('still', still);
+  stage.classList.toggle('faces', state.faces && !!MOODS[state.tone]);  // ふつうは飾りなし
+  setFaces(0);
   const raw = text.value.trim() || '…';
   fill(msg, still ? raw : raw.replace(/\s*\n\s*/g,'　'), 'span');
   const ratio = TONES.find(t => t[0] === state.tone)[3];
@@ -301,7 +358,7 @@ function layout(){
       const mid = (lo + hi) / 2;
       mover.style.fontSize = mid + 'px';
       // offset系は拡大アニメの影響を受けないので、こちらで測る
-      if (mover.offsetHeight <= h * .75 && msg.offsetWidth <= w * .9 + 1) lo = mid; else hi = mid;
+      if (mover.offsetHeight <= h * .75 && msg.offsetWidth <= w * .9 + 1 && face1.scrollWidth <= w * .9 + 1) lo = mid; else hi = mid;
     }
     mover.style.fontSize = lo + 'px';
   } else {
@@ -309,22 +366,32 @@ function layout(){
     mover.style.whiteSpace = 'pre';
     mover.style.fontSize = h * ratio + 'px';
     const width = mover.offsetWidth;
-    const pxPerSec = w * Number(state.speed) * (state.tone === 'whisper' ? .6 : 1);
+    const pxPerSec = w * Number(state.speed) * ({whisper:.6, doubt:.65, panic:1.6}[state.tone] ?? 1);
     anim = mover.animate(
       [{transform:`translate(${w}px,-50%)`}, {transform:`translate(${-width}px,-50%)`}],
       {duration:(w + width) / pxPerSec * 1000, iterations:Infinity});
   }
 }
 
-function confetti(){
-  stage.querySelectorAll('.confetti').forEach(c => c.remove());
+function effects(){
+  board.querySelectorAll('.confetti,.fx').forEach(c => c.remove());
+  const [icon, count, move] = MOODS[state.tone]?.fx ?? ['', 0];
+  for (let i = 0; i < count; i++) {
+    const c = document.createElement('i');
+    c.className = 'fx ' + move;
+    c.textContent = icon;
+    // 上下の帯に散らして、真ん中の文字に重ねない
+    const top = i % 2 ? 3 + Math.random()*14 : 70 + Math.random()*16;
+    c.style.cssText = `left:${(i + Math.random()*.6) / count * 92 + 2}%;top:${top}%;font-size:${7 + Math.random()*6}vmin;animation-duration:${2+Math.random()*2}s;animation-delay:${-Math.random()*4}s`;
+    board.append(c);
+  }
   if (state.tone !== 'yay') return;
   const colors = ['#ff5d5d','#ffd93d','#56e07a','#45c8ff','#c07bff','#ff8fd0'];
   for (let i = 0; i < 40; i++) {
     const c = document.createElement('i');
     c.className = 'confetti';
     c.style.cssText = `left:${Math.random()*100}%;background:${colors[i % colors.length]};animation-duration:${3+Math.random()*3}s;animation-delay:${-Math.random()*5}s`;
-    stage.append(c);
+    board.append(c);
   }
 }
 
@@ -342,18 +409,21 @@ function open(){
   stage.dataset.tone = state.tone;
   stage.classList.add('open');
   document.body.style.overflow = 'hidden';
-  layout(); confetti(); showBar(); keepAwake();
+  layout(); effects(); showBar(); keepAwake();
+  let frame = 0;
+  faceTimer = setInterval(() => setFaces(frame ^= 1), 700);
   history.pushState({stage:true}, '');
 }
 function close(){
   stage.classList.remove('open');
   document.body.style.overflow = '';
-  anim?.cancel(); lock?.release().catch(() => {}); lock = null;
+  clearInterval(faceTimer); anim?.cancel(); lock?.release().catch(() => {}); lock = null;
 }
 $('go').onclick = open;
 $('back').onclick = () => history.back();
 window.addEventListener('popstate', close);   // スマホの「戻る」でも閉じる
 $('rotate').onclick = () => { state.rotate = !state.rotate; save('rotate', state.rotate); layout(); };
+$('faceBtn').onclick = () => { state.faces = !state.faces; save('faces', state.faces); layout(); };
 stage.addEventListener('click', showBar);
 window.addEventListener('resize', layout);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && stage.classList.contains('open')) keepAwake(); });
